@@ -1,0 +1,106 @@
+VCT CITY — GUIDE RAPIDE (v29)
+=============================
+HEBERGEMENT : ouvre le jeu depuis un serveur (Vercel) ou un dossier extrait, avec Internet (moteur three.js charge depuis jsdelivr).
+
+TOUCHES
+ Deplacement : ZQSD/WASD ou fleches · Souris : camera · Clic : tirer · Clic droit : viser · Espace : sauter
+ E interagir · F monter/sortir · R recharger · 1-7 armes · 8 9 0 armes speciales · X radio · K stats · M carte · G qualite graphique
+ P telephone (appels, messages, appareil photo, GPS, bourse, banque, codes...)
+ I recruter un civil (Maj+I renvoie) · L finition / otage (clic droit) / surf sur voiture · Z provocation vocale
+ Tab changer de personnage · C capacite speciale
+ U regate (bateau) / parcours aerien (avion) · N nitro · H hydraulique · Y guerre de gangs · B territoires · T missions annexes / taxi
+ Avion : W/S gaz, A/D virage, Espace cabrer, Maj piquer · Char : clic = obus · Camion-citerne : clic = jet
+ Coop J2 (active dans la Salle de Commandement) : fleches + Maj droite/Entree, ou manette
+
+LIEUX (cote est de la ville, du nord au sud)
+ Port Cobalt (bateaux) · Centre Chaos (activites SR3) · Arene Sanglante (activites SR2) · Studio d Identite (personnage, carrosserie)
+ Quartier General (boutiques, competences, rejeu de missions) · Labo Armes Speciales · Salle de Commandement (histoire, survie, defis, coop)
+ Villes secondaires (Port-Royal, Havenbrook, Mont-Clair) : gangs du Syndicat, aeroports
+
+SAUVEGARDES (localStorage) : vctcity, vct_gar, vct_ter, vct_imm, vct_col, vct_mer, vct_air, vct_phone, vct_gal, vct_act, vct_act2, vct_syn, vct_look, vct_qg, vct_xw, vct_story
+
+-------- JOURNAL DES VERSIONS --------
+VCT CITY - hébergement gratuit
+
+VERCEL : vercel.com > Add New > Project > glisse ce dossier.
+CLOUDFLARE : Workers & Pages > Create > Pages > Upload assets > glisse ce dossier.
+HTTPS requis pour l'installation en application. Connexion internet requise au premier lancement (three.js et polices).
+
+CONTRÔLES : voir l'écran d'accueil / pause (Échap).
+PC clavier + souris. Sauvegarde automatique via la planque (marqueur cyan).
+
+v2 : faim, poids, muscle, endurance, 3 salles (musculation, cardio, 3 styles de combat), compétences (conduite, armes/Hitman, poumons, charme), respect, vêtements (6 enseignes), coiffeur, tatouages, motos et vélos.
+Touches : K stats · V style de combat · E interagir.
+
+v3 : VCT CITY. Courses de rue (3 niveaux, marqueurs colorés). Commandes tactiles et manette.
+Manette : stick gauche bouger, stick droit caméra, RT tirer, LT viser, A sauter, X interagir, Y véhicule, B recharger, RB/LB armes, Select carte.
+
+v4 : graphismes. Ciel procédural (soleil, lune, étoiles, nuages), brouillard exponentiel, AO écran, bloom, grain, ombres 4096 (Ultra), anisotropie, eau animée, résolution dynamique. Touche G : qualité Bas / Moyen / Élevé / Ultra.
+
+v5 : Ciné+. Moteur cinématique (caméra Catmull-Rom, FOV, ralenti, flash, titres, skip clavier/tactile/manette), explosions lourdes, traceurs, éclairs, hélicoptère, barrages, boss, rampe, checkpoints, écran de résultat. 4 missions refaites. Touche J : cinématiques de test.
+
+v6 : rendu réaliste (PBR). Fin du style toon. ACES + sRGB, IBL temps réel (reflets ciel), vernis voitures, verre, asphalte procédural humide sous la pluie, eau réfléchissante, AO, bloom HDR, grain.
+
+v7 : Monde+. 28 modèles de voitures (profil extrudé, vernis, vitres, jantes), trafic varié, villes denses (tours, commerces, restaurants avec clients, maisons, banque, pompiers, garage, école, église, hôtel, stations), 3 villes supplémentaires + 3 autoroutes (construites à la demande), 4 aéroports avec avions parqués et vols ambiants, train (gares, E pour monter/descendre), base militaire (chars, jets, soldats, radar), voitures garées, 10 événements aléatoires (accident, incendie, bagarre, poursuite, défilé, hélico, convoi, ambulance, chantier).
+
+v8 : Lot 1 Casino. Casino Aurore Dorée (marqueur doré, E) : machines à sous, blackjack, roulette, courses de chevaux. Mises 10 à 5000.
+
+v9 : Lot 2 Police. 6 niveaux de recherche, hélicoptère (3+), barrages routiers, unité Tempête (4+), agents fédéraux (5+), Garde Nationale (6), armes confisquées à l arrestation.
+
+v10 : Lot 3 Atelier Mécano (marqueur orange, E) : peinture, néons, nitro (N), hydraulique (H), garage de stockage 3 places.
+
+v11 : Lot 4 Missions annexes. Depot Services (marqueur vert, E) fournit ambulance, camion de pompiers, voiture de patrouille, fourgon. Touche T dans le vehicule : mission Ambulancier / Pompier (clic gauche = eau) / Justicier / Livreur. Niveaux croissants, gains croissants.
+
+v12 : Lot 5 Gangs et territoires. Cobras Emeraude (toi) contre Chacals Rouges, grille 6x6 de la ville principale. Y : guerre de territoire (3 vagues) en zone rivale. B : carte des territoires. Revenus toutes les 60 s, contre-attaques ennemies. Sauvegarde locale.
+
+v13 : Lot 6 Immobilier, rencontres, cambriolages. Agence Cleopatre (violet) : 4 proprietes (sommeil, revenus a collecter). Rencontres (rose) : Ines, Maelle, Rosalie. Cambriolage (rouge sombre) : crochetage 3 goupilles, touche E ou Espace. Sauvegarde locale.
+
+v14 : Lot 7 Collectables, parachute, meteo. 15 treffles dores (ramassage auto), 12 sceaux de rue (E pour tagger), Tour Panorama (marqueur blanc : saut, E en chute = parachute, W avancer), meteo etendue : brume, tempete de sable, canicule. Sauvegarde locale.
+
+v15 : Lot 8 Bateaux et jet-skis. Port Cobalt (marqueur bleu, E) a l est de la ville : achat jet-ski, hors-bord, chalutier. A bord : F sortir, N turbo, U regate (8 bouees chronometrees). 12 caisses flottantes, ile du Phare, rochers, tremplins, patrouilleurs de police maritimes (2 etoiles et +). Sauvegarde locale.
+
+v16 : Lot 9 Avions pilotables. Un avion leger par aeroport, un jet a Port-Royal et Mont-Clair (F pour monter, pres du parking). W/S gaz, A/D virage, Espace cabrer, Maj piquer, F sortir (E : parachute en vol), U parcours aerien (8 anneaux chronometres au-dessus d Ascendant). Decollage : gaz a fond, Espace vers 80 pour cent de la vitesse de decrochage. Crash : batiments, mer, atterrissage trop dur.
+
+v17 : Lot 10 Telephone (touche P ou bouton en haut a gauche). Contacts (Boss, taxi voyage rapide, ambulance, pizza, armurier, avocat, depanneur, Port Cobalt), messages avec itineraire, APPAREIL PHOTO (vue premiere personne, selfie, zoom molette, flash, minuteur 3 s, 7 filtres, Entree ou C = photo, Q = retour), galerie (24 photos, fond d ecran, telechargement), GPS, bourse BAWSAQ (6 actions), banque (depot, interets, argent protege), radio, stats, progression, torche, calculatrice, horloge et chrono, notes, Snake, clavier a codes (5550100 soins, 5550101 recherche, 5550102 armes, 5550103 sportive, 5550104 matin, 5550105 nuit, 5550106 argent), reglages (fonds d ecran, sons).
+
+v18 : Lot 11 Activites type Saints Row. Centre Chaos (marqueur orange, a l est pres du port, touche E) : Mayhem, Tank Mayhem (char pilotable, clic gauche = obus), Insurance Fraud (jette-toi sous les voitures), Trail Blazing (moto enflammee, points de passage), Snatch (immobilise la cible puis approche-toi), Escort, Trafficking (la police monte en etoiles). 3 niveaux chacun, gains en argent, bonus de 10000 si toutes maitrisees. Sauvegarde vct_act. Restent : Heli Assault, Guardian Angel.
+
+v19 : Lot 12 Activites Saints Row 2. Arene Sanglante (marqueur rouge, a l est, sous le Centre Chaos, touche E) : Crowd Control (protege la star des fans), Demolition Derby, Fight Club (poings, 3 adversaires), Septic Avenger (camion-citerne, clic gauche = jet), Fuzz (criminels, 3 bavures max), Hitman (cibles), Chop Shop (voitures a ramener au garage). 3 niveaux chacune, gains en argent, bonus 10000 si toutes maitrisees. Sauvegarde vct_act2.
+
+v20 : Lot 13 Le Syndicat. 3 gangs rivaux, un par ville : Aube Pourpre (Port-Royal), Taureaux d Or (Havenbrook), Cyber-Loups (Mont-Clair). 4 quartiers par ville : detruis les 3 operations (vehicules aux couleurs du gang, gardes armes) pour conquerir le quartier (+1500, revenus 150/min). Ville entiere : +5000. Les 3 villes : +30000. Notoriete par gang (etoiles) : chasseurs, puis blinde, puis elites. Recrutement : touche I pres d un civil ($100, 4 maximum, ils te suivent et tirent sur les gangsters), Maj+I renvoie l equipe. Sauvegarde vct_syn.
+
+v21 : Lot 14 Studio d Identite (marqueur rose, a l est sous l Arene Sanglante, touche E ; a pied pour le personnage, en voiture pour la carrosserie). Corps (taille, carrure), visage (6 formes de tete), couleur des vetements (10), demarche (5), voix (5, touche Z = provocation, cris quand tu es blesse), 3 emplacements de looks, gang (couleur, nom, equipe et voiture aux couleurs), carrosserie (aileron, prise d air, pare-buffle, rampe lumineuse, plaque personnalisee). Sauvegarde vct_look et vct_lookp.
+
+v22 : Lot 15 Quartier General et economie (marqueur dore, tout au sud de la cote est, touche E). Terrasse decorable : 5 themes, 10 objets (8 emplacements). 6 boutiques a revenus passifs (3 niveaux) avec coffre-fort, gains meme hors-ligne (30 min max). 6 competences (peau dure, armes puissantes, recharge express, regeneration, gestionnaire, grand souffle), chaque niveau exige du respect. Rang de respect. Rejouer une mission terminee (le Boss la relance, la progression est conservee). Sauvegarde vct_qg.
+
+v23 : correctif graphismes Eleve/Ultra (ecran noir). Ombres limitees a 2048, torche du telephone ajoutee a la scene seulement quand elle est allumee, reprise automatique apres perte du contexte WebGL (retour en qualite Bas).
+
+v24 : correctifs. Quai de Port Cobalt : texture clonee avant chargement (avertissement 'Texture marked for update but image is undefined' en boucle), remplacee par une couleur. Environnement IBL regenere toutes les 10 s a tous les niveaux et ignore si erreur WebGL. Ouvre le jeu depuis un dossier extrait ou un serveur (Vercel), pas depuis l apercu du zip : manifest et icones ne se chargent pas en file://.
+
+v25 : graphismes Eleve/Ultra stabilises. Ombres 1024 et anisotropie 4 a tous les niveaux Moyen a Ultra (comme Moyen, qui fonctionne). Eleve et Ultra gardent la resolution maximale. Aucune mise a jour de texture sans image.
+
+v26 : MIGRATION THREE.JS r128 -> derniere version (r187, repli r183 puis r179 si indisponible). Moteur charge en modules ES depuis cdn.jsdelivr.net via importmap (Internet requis au premier lancement, puis mis en cache par le service worker). Compatibilite conservee : gestion des couleurs heritee (ColorManagement desactive), intensites de lumiere x pi, textures en colorSpace, shims Clock/LuminanceFormat/encoding. Ancienne version r128 : conservee dans le dossier du projet si besoin de retour arriere (index_r128.html).
+
+v27 : Lot 16 Armes et combat. Labo Armes Speciales (marqueur violet, au sud de la cote est, touche E) : Penetrator (touche 8, melee geante), Fusil Laser (touche 9, energie, R recharge), Lance-Poulpes (touche 0, colle a la cible puis explose). Touche L : prise de finition (cible affaiblie), prise d otage (clic droit pres d un civil, bouclier humain), surf sur voiture (voiture en mouvement a moins de 4 m ; L ou Espace pour sauter). Armes speciales confisquees a l arrestation. Sauvegarde vct_xw.
+
+v28 : Lot 17 Histoire, survie, defis, cooperation. Salle de Commandement (marqueur turquoise, extreme sud de la cote est, touche E) : Histoire Acte 2 (9 missions scenarisees en 3 actes, dialogues, boss final), Survie (vagues d ennemis, boss toutes les 5 vagues, record), 50 defis avec recompenses (eliminations, vehicules detruits, distances, vitesse, argent, collections, activites, quartiers, photos...), Cooperation locale : joueur 2 avec les fleches + Maj droite ou Entree pour tirer (tir automatique sur l ennemi le plus proche), ou manette (stick gauche, bouton A). Sauvegarde vct_story.
+
+v29 : Lot 18 Finitions. Minimap des villes secondaires (routes, batiments, marqueurs), aide des touches dans le jeu, guide rapide, correctif des defis (l argent retire de la banque ou gagne a la bourse ne compte plus), regeneration reduite.
+
+v30 : Lot 19 Relief et nature + correctifs. (1) Le conducteur est maintenant assis DANS la voiture (siege abaisse selon la hauteur du toit). (2) Police et gangs moins forts : degats et precision reduits, moins de policiers a pied, recherche plus courte, voitures de police plus lentes, chasseurs de gang moins nombreux, blinde seulement a 4 etoiles, degats recus x0,8. (3) Massif du Nord (montagnes jusqu a 330 m, sommets enneiges, collines, vallees) et Vallees du Sud : le joueur, les voitures et les animaux suivent le relief. (4) Forets denses (environ 6000 arbres). (5) Faune de 10 especes : cerf, lapin, renard, chevre des montagnes (fuient) ; sanglier (attaque si provoque) ; loup (meute), ours, puma, serpent, aigle (attaquent). Les armes, la melee et les explosions touchent les animaux ; la chasse rapporte de l argent. Les massifs sont au nord (z < -1000) et au sud (z > 1450) du monde.
+
+v31 : Lot 20 Plage peuplee et mer vivante. Plage Aurore (cote est, du nord de la ville jusqu a Port Cobalt, z -430 a 95) : baigneurs en maillot colore qui bronzent (couches), se promenent et nagent, parasols, serviettes, palmiers, poste de secours. Mer translucide avec fond marin et coraux. 17 especes : sardine, thon, poisson-clown, poisson-ange, barracuda, raie manta, tortue, meduse (pique), poisson-lune, murene, dauphin, requin blanc et requin-marteau (attaquent nageurs et bateaux), requin-baleine, baleine a bosse (jets d eau), orque (attaque les bateaux). 14 yachts et voiliers en navigation. Armes, melee et explosions touchent les animaux marins (chasse remuneree).
+
+v32 : Lot 21 Personnages + correctif meteo. (1) Tempete de sable et brume : brouillard moins epais et assombri la nuit (plus de voile blanc-beige lumineux a 22h). (2) Le heros est maintenant un garcon (Elom). (3) 4 personnages a alterner avec Tab : Elom (Concentration : ralenti en visant), Kofi (Pilotage extreme : ralenti en voiture), Viktor (Fureur : -60 % de degats, melee x2), Luciana (Adrenaline : ralenti et soins). Capacite : touche C (jauge qui se recharge). Chaque personnage garde sa position, sa sante et son look. Sauvegarde vct_chars. Noms originaux : modifiables dans la table CHR du lot 21.
+
+v33 : Lot 22 Quartiers riches, pauvres, campagne. QUARTIER DES PALMES (nord de la ville, avenue x=280, z -700 a -120) : 36 villas avec piscine, avenue de palmiers, portail dore, fontaine, court de tennis, voitures de luxe, habitants en tenue claire. CITE DE LA TOLE (sud-ouest, x -480 a -120, z 630 a 790) : 60 cabanes de tole, dechets, bidons enflammes, graffitis, vieilles voitures, habitants en tenue usee, voleurs qui te detroussent (tue-les pour recuperer l argent). CAMPAGNE DES VALLONS (x -1000 a -560, z 560 a 860) : 8 champs (ble, mais, labour), 2 granges, 2 silos, moulin a vent, tracteur, clotures, bottes de foin, vaches, moutons, chevaux, cochons, poules (chassables). Routes : avenue nord x=280 ; avenue sud x=280 puis route z=710 vers l ouest (cite de la Tole et campagne). Noms de zone affiches dans le jeu.
+
+v34 : Lot 23 Interieurs 1. Sur les marqueurs Hopital, Commissariat, Casino Aurore doree et Burgers (touche E) : menu Entrer / service habituel. Interieurs a l ouest de la carte (x -2690 a -2590, z -770 a -150), sortie par le marqueur blanc. HOPITAL : accueil, 2 services de lits avec patients allonges, medecins, salle d attente, distributeur, soins. COMMISSARIAT : accueil, 3 cellules avec detenus, armurerie (gilet 150), restitution des armes confisquees (400), policiers (hostiles si tu es recherche). CASINO : 40 machines a sous animees, 3 roulettes, 4 tables de blackjack, bar, lustres, joueurs ; l ecran casino d origine s ouvre sur la table de jeu. BURGERS : comptoir, tables, enseigne neon. RESTAURANT LE COBALT (par le marqueur Burgers, choix du restaurant) : tables aux chandelles, serveurs, cuisine, menu degustation 120.
+
+v35 : Lot 24 Interieurs 2. Touche E sur les marqueurs des 6 boutiques de mode, 3 salles de sport, du coiffeur et du tatoueur : menu Entrer / service habituel (le service d origine est disponible a l interieur). Nouveaux marqueurs en ville : Supermarche (vert), Cafe (beige), Centre Commercial (violet). Interieurs a l ouest (x -2690 a -2570, z -50 a 810), sortie par le marqueur blanc. MODE : portants, mannequins, cabines, miroirs. SPORT : ring de boxe, sacs de frappe, bancs de musculation, tapis. COIFFEUR : fauteuils et miroirs. TATOUEUR : fauteuil, flash au mur, neons. SUPERMARCHE : 6 rayons, caisses, frigos, courses (pain, fruits, plats, energisant, soins). CAFE : comptoir, tables, cafe et patisseries. CENTRE COMMERCIAL (120 x 90) : fontaine, 6 vitrines, boutiques de mode, pharmacie, cafe, coiffeur, supermarche, banc et plantes, escalier.
+
+v36 : Lot 25 Universite et cathedrale. CATHEDRALE Notre-Dame-du-Cobalt (x -295 a -205, z 495 a 585, marqueur violet sur le parvis) : nef, transept, deux tours de 75 m avec fleches et croix, rosace, parvis a fontaine. Interieur immense (60 m x 160 m x 30 m) : 14 colonnes, 70 bancs, autel et crucifix, orgue, 14 vitraux, rosace, 4 lustres, confessionnaux, pretre, nonnes, fideles. Prier (+20 sante), cierges. UNIVERSITE Prestige du Cobalt (x -315 a -285, z 90 a 210, marqueur bleu) : batiment neoclassique a colonnes et fronton, tour de l horloge de 45 m, deux ailes, pelouse a fontaine. Interieur : grand hall, amphitheatre (96 sieges), bibliotheque, etudiants ; cours payants : conduite avancee (+15), tir de precision (+15), respiration (+15).
+
+v37 : Lot 26 Vols payants. Dans chacun des 4 aeroports, marqueur bleu clair Billetterie (devant les avions gares, a 20 m a gauche de l avion leger). Destination : les 3 autres aeroports. Classes : Economique, Affaires (x2,2), Premiere (x4) ; prix = 50 + 0,05 par metre de distance. Refuse si tu es recherche. Embarquement dans une cabine d avion complete (14 rangees, hublots animes, hotesses, passagers, annonces, turbulences, repas en Affaires et Premiere), duree 28 s + distance/60. Atterrissage devant la billetterie de l aeroport choisi.
+
+v38 : Lot 27 Braquages animes et scenarios dynamiques. Dans les commerces a caissiers (supermarche, cafe, Burger Cobalt, boutique de mode, centre commercial, casino) et dans la nouvelle BANQUE DU COBALT (marqueur ocre en ville) : viser un caissier avec une arme a feu (clic droit) et appuyer sur E. Il leve les mains (animation), les clients paniquent. Garde-le en joue jusqu au bout de la barre. Imprevus : caissier arme (10 %), vigile qui arrive, alarme silencieuse puis police dans le commerce. Butin de 100 a 4000 selon le lieu. Banque : apres un guichet, le coffre-fort (marqueur orange) peut etre perce (25 s, 3 vagues de policiers, butin de 9000 a 16000). Tuer un caissier permet de fouiller la caisse.
