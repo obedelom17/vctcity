@@ -3673,6 +3673,155 @@ const _xU=xU;xU=function(dt){_xU(dt);try{if(st!='play')return;mT-=dt;if(mT<=0){m
  robU(dt);vltU(dt);
  if(INB&&(P.x<-2697||P.x>-2563||Math.abs(P.z-BK.cz)>BK.d/2+2))leaveB()}catch(e){console.warn('lot27',e)}};
 })()}catch(e){console.warn('lot27 braquages',e)}
+
+/* =====================================================================
+   LOT 28 — CARTE COMPLÈTE ET GUIDAGE GPS.
+   · Carte plein écran (touche M ou bouton 🗺) : déplacement (glisser),
+     zoom (molette, +/-, pincement), légende à cases, recherche de lieux,
+     icônes et noms, aéroports, zones (plage, riche, pauvre, campagne,
+     massifs, mer), quartiers de gangs, routes, bâtiments, tes repères
+     (clic : « Itinéraire », « Épingler »), liste des repères enregistrés.
+   · Guidage : chemin calculé sur le réseau routier (A*), tracé sur la carte,
+     sur la minicarte et au sol (ruban + chevrons animés), instructions
+     virage par virage (« Tournez à gauche dans 120 m »), voix, distance et
+     durée restantes, recalcul automatique si tu quittes la route, arrivée.
+   · Fonctionne avec tout repère posé (carte, téléphone, missions).
+   Sauvegarde vct_pins. Isolé, try/catch.
+   ================================================================== */
+try{(function(){
+const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
+let PINS=ls('vct_pins',[]),VOICE=localStorage.getItem('vct_voice')!='0';
+const svPins=()=>{try{localStorage.setItem('vct_pins',JSON.stringify(PINS))}catch(e){}};
+
+/* ================= RÉSEAU ROUTIER ================= */
+const N=[],KM=new Map();
+function node(x,z){x=Math.round(x*10)/10;z=Math.round(z*10)/10;const k=x+','+z;if(KM.has(k))return KM.get(k);const n={x,z,id:N.length,nb:[]};N.push(n);KM.set(k,n);return n}
+function edge(a,b,off){const d=Math.hypot(a.x-b.x,a.z-b.z);a.nb.push([b.id,d*(off?1.9:1),off?1:0,d]);b.nb.push([a.id,d*(off?1.9:1),off?1:0,d])}
+for(const C of CITIES){for(let i=0;i<=C.gx;i++)for(let j=0;j<=C.gz;j++){const n=node(C.ox+i*BS,C.oz+j*BS);if(i>0)edge(node(C.ox+(i-1)*BS,C.oz+j*BS),n,0);if(j>0)edge(node(C.ox+i*BS,C.oz+(j-1)*BS),n,0)}}
+const AVE=280;let prev=node(AVE,0);for(let z=-70;z>=-700;z-=70){const n=node(AVE,z);edge(prev,n,0);prev=n}
+prev=node(AVE,420);for(const z of[490,560,630,710]){const n=node(AVE,z);edge(prev,n,0);prev=n}
+prev=node(AVE,710);for(let x=AVE-70;x>=-990;x-=70){const n=node(x,710);edge(prev,n,0);prev=n}
+function comps(){const c=new Array(N.length).fill(-1);let n=0;for(const s of N){if(c[s.id]>=0)continue;const st=[s.id];c[s.id]=n;while(st.length){const u=st.pop();for(const[v]of N[u].nb)if(c[v]<0){c[v]=n;st.push(v)}}n++}return c}
+for(let guard=0;guard<10;guard++){const c=comps(),m=c[node(0,0).id];let best=null,bd=1e9;for(const a of N)if(c[a.id]!=m)for(const b of N)if(c[b.id]==m){const d=Math.hypot(a.x-b.x,a.z-b.z);if(d<bd){bd=d;best=[a,b]}}if(!best)break;edge(best[0],best[1],1)}
+const near=(x,z)=>{let b=null,bd=1e18;for(const n of N){const d=(n.x-x)*(n.x-x)+(n.z-z)*(n.z-z);if(d<bd){bd=d;b=n}}return b};
+function astar(a,b){const g=new Map([[a.id,0]]),from=new Map(),open=new Set([a.id]),f=new Map([[a.id,Math.hypot(a.x-b.x,a.z-b.z)]]);
+ while(open.size){let u=-1,bf=1e18;for(const i of open){const v=f.get(i);if(v<bf){bf=v;u=i}}if(u==b.id){const p=[];let c=u;while(c!=null){p.push(N[c]);c=from.get(c)}return p.reverse()}open.delete(u);
+  for(const[v,cost,off]of N[u].nb){const t=g.get(u)+cost;if(!g.has(v)||t<g.get(v)){g.set(v,t);from.set(v,u);f.set(v,t+Math.hypot(N[v].x-b.x,N[v].z-b.z));open.add(v)}}}return null}
+const EDGE_OFF=(a,b)=>{for(const[v,,off]of a.nb)if(v==b.id)return off;return 1};
+
+/* ================= ITINÉRAIRE ================= */
+let NAV=null,lastW=null,recT=0,curS=0;
+const speed=()=>P.car?(P.car.air?60:P.car.boat?14:16):5.5;
+const streetName=(a,b)=>{const C=CITIES.find(c=>a.x>=c.ox-1&&a.x<=c.ox+c.gx*BS+1&&a.z>=c.oz-1&&a.z<=c.oz+c.gz*BS+1);const vert=Math.abs(a.x-b.x)<1;if(!C){return a.x==AVE&&vert?(a.z<0?'Avenue du Nord':'Avenue du Sud'):'Route de l’Ouest'}const nm=C.main?'':C.name.split(' ')[0]+' · ';return nm+(vert?'Avenue '+(Math.round((a.x-C.ox)/BS)+1):'Rue '+(Math.round((a.z-C.oz)/BS)+1))};
+function buildRoute(sx,sz,tx,tz){const a=near(sx,sz),b=near(tx,tz);const nodes=astar(a,b);if(!nodes)return null;
+ const pts=[{x:sx,z:sz,off:0}];const first=Math.hypot(a.x-sx,a.z-sz);pts.push({x:a.x,z:a.z,off:first>25?1:0,nm:'Rejoindre la route'});
+ for(let i=1;i<nodes.length;i++)pts.push({x:nodes[i].x,z:nodes[i].z,off:EDGE_OFF(nodes[i-1],nodes[i]),nm:streetName(nodes[i-1],nodes[i])});
+ const last=Math.hypot(b.x-tx,b.z-tz);if(last>6)pts.push({x:tx,z:tz,off:last>25?1:0,nm:'Destination'});
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));
+ const steps=[];for(let i=1;i<pts.length-1;i++){const v1x=pts[i].x-pts[i-1].x,v1z=pts[i].z-pts[i-1].z,v2x=pts[i+1].x-pts[i].x,v2z=pts[i+1].z-pts[i].z,l1=Math.hypot(v1x,v1z)||1,l2=Math.hypot(v2x,v2z)||1,dot=(v1x*v2x+v1z*v2z)/(l1*l2),side=(v2x*v1z-v2z*v1x)/(l1*l2),ang=Math.acos(Math.max(-1,Math.min(1,dot)))*180/PI;
+  if(ang<25)continue;steps.push({d:cum[i],t:ang>145?'u':side>0?'l':'r',ang,nm:pts[i+1].nm,a1:0,a2:0})}
+ steps.push({d:cum[cum.length-1],t:'f',nm:'Destination',a1:0,a2:0});
+ return{pts,cum,total:cum[cum.length-1],steps,tx,tz}}
+function navTo(x,z){const r=buildRoute(P.x,P.z,x,z);if(!r){sub('Aucun itinéraire trouvé.',3);return}NAV=r;curS=0;recT=0;sub('Itinéraire : '+fmt(r.total)+' · '+eta(r.total),4);say('Itinéraire calculé. '+fmt(r.total)+'.')}
+function navClear(){NAV=null;hud.style.display='none';rib.visible=false;arr.visible=false}
+const fmt=d=>d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':Math.round(d/10)*10+' m';
+const eta=d=>{const s=Math.round(d/speed());return s>=60?Math.floor(s/60)+' min '+(s%60<10?'0':'')+s%60+' s':s+' s'};
+function say(t){if(!VOICE||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.05;u.volume=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function project(px,pz){const R=NAV;let best={d:1e18,s:0};for(let i=1;i<R.pts.length;i++){const a=R.pts[i-1],b=R.pts[i],dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((px-a.x)*dx+(pz-a.z)*dz)/L2)),qx=a.x+dx*t,qz=a.z+dz*t,d=Math.hypot(px-qx,pz-qz);if(d<best.d)best={d,s:R.cum[i-1]+Math.sqrt(L2)*t}}return best}
+function at(s){const R=NAV;s=Math.max(0,Math.min(R.total,s));let i=1;while(i<R.pts.length-1&&R.cum[i]<s)i++;const a=R.pts[i-1],b=R.pts[i],L=R.cum[i]-R.cum[i-1]||1,t=(s-R.cum[i-1])/L;return{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,yaw:Math.atan2(b.x-a.x,b.z-a.z)}}
+
+/* ================= GUIDAGE 3D ET HUD ================= */
+const hud=document.createElement('div');hud.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#05080ce0;border:1px solid #2ee5ff77;border-radius:12px;padding:6px 16px;display:none;z-index:5;pointer-events:none;color:#fff;font:700 20px Teko,system-ui;text-align:center;min-width:240px';hud.innerHTML='<div style="display:flex;align-items:center;gap:12px;justify-content:center"><span id=nva style="font-size:42px;line-height:1;color:#ff4de1">⬆</span><div><div id=nvt style="font-size:22px"></div><div id=nvs style="font-size:15px;color:#9bb"></div></div></div>';document.body.appendChild(hud);
+const RMX=130,rg=new THREE.BufferGeometry(),rp=new Float32Array(RMX*2*3),ri_=[];for(let i=0;i<RMX-1;i++){const a=i*2;ri_.push(a,a+1,a+2,a+1,a+3,a+2)}rg.setAttribute('position',new THREE.BufferAttribute(rp,3));rg.setIndex(ri_);
+const rib=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xff4de1,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));rib.frustumCulled=false;rib.visible=false;W.add(rib);
+const ag=new THREE.ConeGeometry(.9,2,3);ag.rotateX(PI/2);const arr=new THREE.InstancedMesh(ag,new THREE.MeshBasicMaterial({color:0xffffff}),32),dm=new THREE.Object3D();arr.frustumCulled=false;arr.visible=false;W.add(arr);
+function guide3D(s,t){const R=NAV;if(!R){return}const s0=s,s1=Math.min(R.total,s+500);const n=Math.min(RMX,Math.max(2,Math.floor((s1-s0)/4)+1));
+ for(let i=0;i<n;i++){const q=at(s0+i*(s1-s0)/(n-1||1)),px=Math.cos(q.yaw)*.9,pz=-Math.sin(q.yaw)*.9;rp[i*6]=q.x-px;rp[i*6+1]=.22;rp[i*6+2]=q.z-pz;rp[i*6+3]=q.x+px;rp[i*6+4]=.22;rp[i*6+5]=q.z+pz}
+ for(let i=n;i<RMX;i++){const q=at(s1);rp[i*6]=rp[i*6+3]=q.x;rp[i*6+1]=rp[i*6+4]=.22;rp[i*6+2]=rp[i*6+5]=q.z}
+ rg.attributes.position.needsUpdate=true;rib.visible=true;
+ let c=0;const ph=(t*6)%9;for(let k=0;k<32;k++){const ss=s0+ph+k*9;if(ss>R.total-4)break;const q=at(ss);dm.position.set(q.x,.3,q.z);dm.rotation.set(0,q.yaw,0);dm.updateMatrix();arr.setMatrixAt(c++,dm.matrix)}arr.count=c;arr.instanceMatrix.needsUpdate=true;arr.visible=c>0}
+function navU(dt,t){if(!NAV){return}
+ recT-=dt;const pj=project(P.x,P.z);curS=pj.s;const rem=NAV.total-curS;
+ if(rem<14){sub('Vous êtes arrivé.',4);say('Vous êtes arrivé à destination.');if(WPT&&Math.hypot(WPT.x-NAV.tx,WPT.z-NAV.tz)<30){WPT=null;try{wpM.g.visible=false}catch(e){}}lastW=WPT;navClear();return}
+ if(pj.d>45&&recT<=0){recT=3;const r=buildRoute(P.x,P.z,NAV.tx,NAV.tz);if(r){NAV=r;curS=0;sub('Recalcul de l’itinéraire…',2);say('Recalcul de l’itinéraire.')}}
+ let st=NAV.steps.find(s=>s.d>curS+2)||NAV.steps[NAV.steps.length-1];const dd=Math.max(0,st.d-curS);
+ const A={l:'⬅',r:'➡',u:'↩',f:'🏁'}[st.t],txt={l:'Tournez à gauche',r:'Tournez à droite',u:'Faites demi-tour',f:'Arrivée'}[st.t];
+ $$('nva').textContent=A;$$('nvt').textContent=(st.t=='f'?'Arrivée':txt)+' dans '+fmt(dd);$$('nvs').textContent=st.nm+' · reste '+fmt(rem)+' · '+eta(rem);hud.style.display='block';
+ if(dd<260&&!st.a1&&st.t!='f'){st.a1=1;say('Dans '+Math.round(dd/50)*50+' mètres, '+txt.toLowerCase()+'.')}
+ if(dd<45&&!st.a2){st.a2=1;say(st.t=='f'?'Vous êtes arrivé.':txt+' maintenant.')}
+ guide3D(curS,t)}
+const $$=id=>document.getElementById(id);
+
+/* ================= MINICARTE ================= */
+const _mini=mini;mini=function(){_mini();try{if(!NAV)return;const g=$('mm').getContext('2d'),ya=P.car?P.car.yaw:cy;g.save();g.beginPath();g.arc(100,100,98,0,7);g.clip();g.translate(100,100);g.rotate(ya+PI);g.scale(1.05,1.05);g.translate(-P.x,-P.z);
+ g.lineWidth=4;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#ff4de1';g.beginPath();let on=false;for(const p of NAV.pts){if(Math.abs(p.x-P.x)<400&&Math.abs(p.z-P.z)<400){if(!on){g.moveTo(p.x,p.z);on=true}else g.lineTo(p.x,p.z)}else on=false}g.stroke();g.restore()}catch(e){}};
+
+/* ================= CARTE PLEIN ÉCRAN ================= */
+const ICON={hosp:'🏥',pol:'🚓',casino:'🎰',food:'🍔',save:'🏠',ammo:'🔫',spray:'🎨',mis:'⭐',bar:'✂️',tat:'💉',tune:'🔧',marina:'⚓',chaos:'🔥',arene:'⚔️',studio:'🎭',qg:'🏰',xarm:'🧪',story:'🗺️',cathe:'⛪',univ:'🎓',banque:'🏦',super:'🛒',cafe:'☕',mall:'🛍️',guich:'✈️',depot:'🚒',agence:'🏘️'};for(let i=0;i<3;i++)ICON['gym'+i]='🏋️';for(let i=0;i<6;i++)ICON['cl'+i]='👕';
+const CAT={serv:['hosp','pol','food','bar','tat','gym0','gym1','gym2','cl0','cl1','cl2','cl3','cl4','cl5','super','cafe','mall','banque','spray','ammo'],act:['chaos','arene','studio','qg','xarm','story','mis','tune','marina'],lieu:['casino','save','cathe','univ','agence','depot'],transp:['guich']};
+const catOf=t=>{for(const k in CAT)if(CAT[k].includes(t))return k;return'lieu'};
+const SKIP=/^(obj|wpt|door|exit|race|prier|etude|coffre|dege|parm|prest|pharm)/;
+const L={serv:1,act:1,lieu:1,transp:1,gang:1,route:1,bat:1,zone:1};
+const mp=document.createElement('div');mp.style.cssText='position:fixed;inset:0;z-index:12;background:#06121c;display:none;font:600 16px Teko,system-ui;color:#fff;user-select:none;touch-action:none';
+mp.innerHTML='<canvas id=mpc style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id=mpl style="position:absolute;left:10px;top:10px;width:230px;max-height:calc(100% - 90px);overflow:auto;background:#05080ce8;border:1px solid #2ee5ff55;border-radius:10px;padding:8px"></div><div style="position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px"><u data-m=zi>＋</u><u data-m=zo>－</u><u data-m=me>◎</u><u data-m=x>✕</u></div><div id=mpi style="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#05080cee;border:1px solid #2ee5ff77;border-radius:10px;padding:8px 16px;min-width:300px;text-align:center"></div>';
+document.body.appendChild(mp);
+const st_=document.createElement('style');st_.textContent='#mp u,[data-m]{display:grid;place-items:center;width:44px;height:44px;background:#05080ce8;border:1px solid #2ee5ff77;border-radius:10px;cursor:pointer;font:700 24px Teko;text-decoration:none}#mpl label{display:block;padding:2px 0;cursor:pointer}#mpl input[type=text]{width:100%;box-sizing:border-box;background:#141b24;border:0;border-radius:6px;color:#fff;padding:5px;font:600 16px Teko}#mpl .it{padding:3px 6px;border-radius:6px;cursor:pointer;background:#141b24;margin:2px 0}#mpl .it:hover{background:#1e2a38}#mpi .bt{display:inline-block;padding:5px 12px;margin:4px 3px 0;background:#1e2a38;border-radius:8px;cursor:pointer;font:700 17px Teko}#mpi .bt:hover{background:#f5c400;color:#000}';document.head.appendChild(st_);
+const cvs=$$('mpc'),cx=cvs.getContext('2d'),V={x:0,z:0,s:.3};let open_=false,sel=null,drag=null,hov=null,raf=0,q='';
+const mkList=()=>{const a=[];for(const m of MK){if(SKIP.test(m.t)||m.x<-2500)continue;const nm=LB[m.t]||m.lab;if(!nm)continue;a.push({x:m.x,z:m.z,t:m.t,n:nm,ic:ICON[m.t]||'📍',c:catOf(m.t)})}for(const A of AIRPORTS)a.push({x:A.x,z:A.z+95,t:'air',n:'Aéroport '+A.name,ic:'✈️',c:'transp'});return a};
+function panel(){const h=['<b>Légende</b>'];for(const[k,l]of[['serv','Services'],['act','Activités'],['lieu','Lieux'],['transp','Transports'],['gang','Quartiers de gangs'],['route','Routes'],['bat','Bâtiments'],['zone','Zones']])h.push('<label><input type=checkbox data-l='+k+(L[k]?' checked':'')+'> '+l+'</label>');
+ h.push('<label><input type=checkbox data-l=voice'+(VOICE?' checked':'')+'> Voix du guidage</label>','<hr style="border:0;border-top:1px solid #2ee5ff33"><input type=text id=mq placeholder="Rechercher un lieu…" value="'+q.replace(/"/g,'')+'">');
+ const ms=mkList().filter(m=>!q||m.n.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,q?12:6);for(const m of ms)h.push('<div class=it data-g="'+m.x+','+m.z+','+m.n.replace(/"/g,'')+'">'+m.ic+' '+m.n+' <span style="color:#9bb;float:right">'+fmt(Math.hypot(m.x-P.x,m.z-P.z))+'</span></div>');
+ h.push('<hr style="border:0;border-top:1px solid #2ee5ff33"><b>Mes repères ('+PINS.length+')</b>');PINS.forEach((p,i)=>h.push('<div class=it data-p='+i+'>📍 '+p.n+'</div>'));
+ $$('mpl').innerHTML=h.join('');const e=$$('mq');if(e){e.addEventListener('keydown',ev=>ev.stopPropagation());e.addEventListener('keyup',ev=>ev.stopPropagation());e.addEventListener('input',()=>{q=e.value;panel();const n=$$('mq');n.focus();n.setSelectionRange(q.length,q.length)})}}
+function info(){let h='';if(sel){const d=Math.hypot(sel.x-P.x,sel.z-P.z);h+='<div style="font-size:20px">'+(sel.ic||'📍')+' '+sel.n+' · '+fmt(d)+' · '+eta(d)+'</div><span class=bt data-a=go>Itinéraire</span><span class=bt data-a=pin>Épingler</span>'+(sel.pi!=null?'<span class=bt data-a=del>Supprimer</span>':'')+'<span class=bt data-a=cls>Fermer</span>'}
+ if(NAV)h+=(h?'<div style="height:6px"></div>':'')+'<div>Itinéraire actif : '+fmt(NAV.total-curS)+' restants · '+eta(NAV.total-curS)+' <span class=bt data-a=stop>Annuler</span></div>';
+ if(!h)h='<span style="color:#9bb">Clique sur la carte pour poser un repère, sur un lieu pour l’infos. Molette : zoom.</span>';$$('mpi').innerHTML=h}
+const w2s=(x,z)=>[(x-V.x)*V.s+cvs.width/2,(z-V.z)*V.s+cvs.height/2],s2w=(sx,sy)=>[(sx-cvs.width/2)/V.s+V.x,(sy-cvs.height/2)/V.s+V.z];
+function draw(){if(!open_)return;const W_=cvs.width=innerWidth,H_=cvs.height=innerHeight,g=cx,s=V.s;g.fillStyle='#0f2a1e';g.fillRect(0,0,W_,H_);
+ const R=(x0,z0,x1,z1,c)=>{const a=w2s(x0,z0),b=w2s(x1,z1);g.fillStyle=c;g.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1])};
+ if(L.zone){R(450,-490,1350,910,'#1f5f8f');R(-2650,-1450,450,-1000,'#6b6a5c');R(-2650,1450,450,1850,'#5d6a52');R(40,-700,440,-120,'#2f7a46');R(-480,630,-120,790,'#6a5a3a');R(-1000,560,-560,860,'#6a9a44');R(430,-430,451,95,'#e8d6a2');R(-2400,-700,-1900,-300,'#4a4f44');g.fillStyle='#ffffff40';g.font='600 '+Math.max(12,Math.min(22,s*40))+'px Teko';g.textAlign='center';for(const[n,x,z]of[['MER',900,210],['MASSIF DU NORD',-1100,-1220],['VALLÉES DU SUD',-1100,1650],['QUARTIER DES PALMES',240,-410],['CITÉ DE LA TÔLE',-300,710],['CAMPAGNE',-780,710],['PLAGE AURORE',440,-170],['BASE MILITAIRE',-2150,-500]]){const p=w2s(x,z);g.fillText(n,p[0],p[1])}}
+ for(const C of CITIES){const a=w2s(C.ox,C.oz),b=w2s(C.ox+C.gx*BS,C.oz+C.gz*BS);g.fillStyle='#173a2c';g.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);g.fillStyle='#ffffffaa';g.font='700 '+Math.max(13,Math.min(26,s*60))+'px Teko';g.textAlign='center';g.fillText(C.name,(a[0]+b[0])/2,a[1]-6)}
+ if(L.gang){const D=ls('vct_syn',{}).D||{},COL=['#a24bd8','#f5c400','#2ee5ff'];for(let gi=0;gi<3;gi++){const C=CITIES[gi+1];if(!C)continue;for(let a=0;a<2;a++)for(let b=0;b<2;b++){const d=D[gi+':'+a+b],x0=C.ox+(a?C.gx/2:0)*BS,z0=C.oz+(b?C.gz/2:0)*BS;g.globalAlpha=.28;R(x0,z0,x0+C.gx/2*BS,z0+C.gz/2*BS,d&&d.own?'#2ecc71':COL[gi]);g.globalAlpha=1}}}
+ if(L.route){g.lineWidth=Math.max(1,Math.min(6,RW*s));g.strokeStyle='#4a4f5c';g.beginPath();for(const n of N)for(const[v,,off]of n.nb)if(!off&&v>n.id){const a=w2s(n.x,n.z),b=w2s(N[v].x,N[v].z);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();g.setLineDash([6,8]);g.lineWidth=1;g.strokeStyle='#8a8f9c60';g.beginPath();for(const n of N)for(const[v,,off]of n.nb)if(off&&v>n.id){const a=w2s(n.x,n.z),b=w2s(N[v].x,N[v].z);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();g.setLineDash([])}
+ if(L.bat&&s>.35){g.fillStyle='#8c8678';const x0=V.x-W_/2/s,x1=V.x+W_/2/s,z0=V.z-H_/2/s,z1=V.z+H_/2/s;for(const b of BX){if(b[1]<x0||b[0]>x1||b[3]<z0||b[2]>z1||b[0]<-2500)continue;const a=w2s(b[0],b[2]);g.fillRect(a[0],a[1],Math.max(1,(b[1]-b[0])*s),Math.max(1,(b[3]-b[2])*s))}}
+ for(const A of AIRPORTS){if(!L.transp)break;const a=w2s(A.x-350,A.z),b=w2s(A.x+350,A.z);g.strokeStyle='#cfd4da';g.lineWidth=Math.max(2,18*s);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+ if(NAV){g.lineWidth=Math.max(3,Math.min(7,s*30));g.lineCap='round';g.lineJoin='round';for(let i=1;i<NAV.pts.length;i++){const a=w2s(NAV.pts[i-1].x,NAV.pts[i-1].z),b=w2s(NAV.pts[i].x,NAV.pts[i].z);g.strokeStyle='#ff4de1';g.setLineDash(NAV.pts[i].off?[8,8]:[]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([])}
+ const ms=mkList().filter(m=>L[m.c]);hov=null;g.textAlign='center';g.font='600 14px Teko';const fs=Math.max(14,Math.min(26,s*50)),mx=drag&&drag.mx,my=drag&&drag.my;
+ for(const m of ms){const p=w2s(m.x,m.z);if(p[0]<-30||p[1]<-30||p[0]>W_+30||p[1]>H_+30)continue;g.font=fs+'px sans-serif';g.fillText(m.ic,p[0],p[1]+fs*.35);if(s>.7){g.font='600 14px Teko';g.fillStyle='#fff';g.fillText(m.n,p[0],p[1]+fs+6)}}
+ PINS.forEach(p=>{const a=w2s(p.x,p.z);g.font='24px sans-serif';g.fillText('📍',a[0],a[1]);if(s>.5){g.font='600 14px Teko';g.fillStyle='#fff';g.fillText(p.n,a[0],a[1]+16)}});
+ if(WPT){const a=w2s(WPT.x,WPT.z);g.font='26px sans-serif';g.fillText('🏁',a[0],a[1])}if(OBJ){const a=w2s(OBJ.x,OBJ.z);g.font='24px sans-serif';g.fillText('🎯',a[0],a[1])}
+ if(sel){const a=w2s(sel.x,sel.z);g.strokeStyle='#ffe14a';g.lineWidth=3;g.beginPath();g.arc(a[0],a[1],18,0,7);g.stroke()}
+ const pp=w2s(P.x,P.z),ya=P.car?P.car.yaw:cy;g.save();g.translate(pp[0],pp[1]);g.rotate(-ya+PI);g.fillStyle='#2ee5ff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(0,-13);g.lineTo(-9,10);g.lineTo(0,5);g.lineTo(9,10);g.closePath();g.fill();g.stroke();g.restore();
+ g.fillStyle='#fff';g.font='600 15px Teko';g.textAlign='right';g.fillText('x '+Math.round(P.x)+' · z '+Math.round(P.z)+' · '+zoneName()+' · échelle '+Math.round(1/s*100)/100+' m/px',W_-60,H_-14);
+ raf=requestAnimationFrame(draw)}
+function openMap(){if(open_||mnu||CIN||P.dead||st!='play')return;open_=true;mnu=1;try{document.exitPointerLock()}catch(e){}mp.style.display='block';V.x=P.x;V.z=P.z;V.s=Math.max(.12,V.s);sel=null;panel();info();draw()}
+function closeMap(){if(!open_)return;open_=false;cancelAnimationFrame(raf);mp.style.display='none';mnu=0;try{R.domElement.requestPointerLock()}catch(e){}}
+function setWPt(x,z){WPT={x,z};try{wpM.g.visible=true;wpM.x=x;wpM.z=z;wpM.g.position.set(x,0,z)}catch(e){}lastW=WPT;navTo(x,z)}
+function pick(sx,sy){const ms=mkList().filter(m=>L[m.c]);let b=null,bd=22;for(const m of ms){const p=w2s(m.x,m.z),d=Math.hypot(p[0]-sx,p[1]-sy);if(d<bd){bd=d;b=m}}PINS.forEach((p,i)=>{const a=w2s(p.x,p.z),d=Math.hypot(a[0]-sx,a[1]-sy);if(d<bd){bd=d;b={x:p.x,z:p.z,n:p.n,ic:'📍',pi:i}}});
+ if(b)sel=b;else{const w=s2w(sx,sy);sel={x:w[0],z:w[1],n:'Repère',ic:'📍',free:1}}info()}
+const zoom=(f,sx,sy)=>{const w=s2w(sx==null?cvs.width/2:sx,sy==null?cvs.height/2:sy);V.s=Math.max(.1,Math.min(8,V.s*f));const w2=s2w(sx==null?cvs.width/2:sx,sy==null?cvs.height/2:sy);V.x+=w[0]-w2[0];V.z+=w[1]-w2[1]};
+const pts=new Map();let pinch=0;
+cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,vx:V.x,vz:V.z,moved:0,mx:e.clientX,my:e.clientY};if(pts.size==2){const a=[...pts.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+cvs.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch)zoom(d/pinch,(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2);pinch=d;if(drag)drag.moved=9;return}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=1;V.x=drag.vx-dx/V.s;V.z=drag.vz-dy/V.s}});
+cvs.addEventListener('pointerup',e=>{pts.delete(e.pointerId);pinch=0;if(drag&&!drag.moved&&pts.size==0)pick(e.clientX,e.clientY);if(pts.size==0)drag=null});
+cvs.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+cvs.addEventListener('contextmenu',e=>{e.preventDefault();const w=s2w(e.clientX,e.clientY);setWPt(w[0],w[1]);info()});
+mp.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){const k=m.dataset.m;if(k=='zi')zoom(1.4);else if(k=='zo')zoom(1/1.4);else if(k=='me'){V.x=P.x;V.z=P.z}else if(k=='x')closeMap();return}
+ const a=e.target.closest('[data-a]');if(a){const k=a.dataset.a;if(k=='go'&&sel){setWPt(sel.x,sel.z)}else if(k=='pin'&&sel&&PINS.length<20){PINS.push({x:sel.x,z:sel.z,n:sel.free?'Repère '+(PINS.length+1):sel.n});svPins();sel=null;panel()}else if(k=='del'&&sel&&sel.pi!=null){PINS.splice(sel.pi,1);svPins();sel=null;panel()}else if(k=='cls')sel=null;else if(k=='stop'){WPT=null;try{wpM.g.visible=false}catch(er){}lastW=null;navClear()}info();return}
+ const g=e.target.closest('[data-g]');if(g){const p=g.dataset.g.split(',');sel={x:+p[0],z:+p[1],n:p.slice(2).join(','),ic:'📍'};V.x=sel.x;V.z=sel.z;if(V.s<.8)V.s=.8;info();return}
+ const pn=e.target.closest('[data-p]');if(pn){const p=PINS[+pn.dataset.p];sel={x:p.x,z:p.z,n:p.n,ic:'📍',pi:+pn.dataset.p};V.x=p.x;V.z=p.z;if(V.s<.8)V.s=.8;info();return}
+ const l=e.target.closest('[data-l]');if(l&&l.tagName=='INPUT'){const k=l.dataset.l;if(k=='voice'){VOICE=l.checked;try{localStorage.setItem('vct_voice',VOICE?'1':'0')}catch(er){}}else L[k]=l.checked}});
+const mb=document.createElement('div');mb.textContent='🗺 Carte (M)';mb.style.cssText='position:fixed;left:8px;top:74px;z-index:6;padding:3px 10px;font:600 15px Teko,system-ui;color:#fff;background:#05080ccc;border:1px solid #2ee5ff77;border-radius:4px;cursor:pointer;opacity:.75;user-select:none';mb.addEventListener('click',()=>open_?closeMap():openMap());document.body.appendChild(mb);
+addEventListener('keydown',e=>{if(st!='play'||(e.target&&e.target.tagName=='INPUT'))return;if(e.code=='KeyM'){e.stopImmediatePropagation();e.preventDefault();open_?closeMap():openMap()}else if(open_&&e.code=='Escape'){e.stopImmediatePropagation();closeMap()}},true);
+window.__vctNav={navTo,navClear,openMap};
+
+/* ================= BOUCLE ================= */
+let tt=0;
+const _xU=xU;xU=function(dt){_xU(dt);try{if(st!='play')return;tt+=dt;
+ if(WPT!==lastW){lastW=WPT;if(WPT)navTo(WPT.x,WPT.z);else navClear()}
+ navU(dt,tt);if(open_)info()}catch(e){console.warn('lot28',e)}};
+})()}catch(e){console.warn('lot28 carte',e)}
 </script><script type="module">
 try{
 const T=await import('three');
